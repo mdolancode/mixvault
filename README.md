@@ -1,4 +1,4 @@
-# MixVault (Prototype)
+# MixVault by Godai Tribe (Prototype)
 
 MixVault is a prototype that models how a DJ uploads a finished
 continuous mix and converts it into a structured, verified tracklist
@@ -42,7 +42,9 @@ MixVault explores what a **first-class mix data model** could look like:
 - Real Spotify / Apple Music delivery
 - Royalty calculations or payouts
 
-Publishing and verification are **simulated** to keep focus on core logic.
+Publishing, verification, and **audio playback are simulated** to keep focus
+on core logic. There are no real audio files: the playback bar is driven by a
+timer, while tracklist edits go to the real Rails GraphQL API.
 
 ---
 
@@ -65,9 +67,72 @@ Publishing and verification are **simulated** to keep focus on core logic.
 - Strong domain validation at the model layer
 
 ### Frontend
-- Next.js (App Router)
-- React + TypeScript
-- Minimal UI focused on consuming GraphQL data
+- Next.js 16 (App Router) + React 19 + TypeScript
+- Tailwind CSS v4 (dark-mode, CSS-first theme tokens in `globals.css`)
+- Plain `fetch`-based GraphQL client in `frontend/lib/graphql.ts`
+  (no extra data-fetching libraries)
+
+---
+
+## Frontend: MixVault by Godai Tribe
+
+The Next.js app in `frontend/` is an interactive workspace on top of the
+GraphQL API.
+
+- **Mix directory (`/`)**: browse all mixes (title, DJ, length, track count)
+  and open one. Shows a clear error if the API is unreachable.
+- **Mix workspace (`/mix/[id]`)**:
+  - **Interactive tracklist builder** - add, edit, and remove tracks using
+    the real `addTrackToMix`, `updateTrackInMix`, and `removeTrackFromMix`
+    mutations. Removing asks for confirmation.
+  - **Validation error handling** - mutation payloads return
+    `errors: [String!]!`. The UI shows them inline and highlights the
+    affected field. The frontend only parses input (e.g. `m:ss` timecodes);
+    ordering and timing rules stay in the Rails `MixTrack` model.
+  - **Simulated playback bar** - Play/Pause, Previous/Next track, exact
+    monospace timecodes, and a scrubber with track-boundary ticks. The
+    active track row is highlighted and clicking a row seeks to it. Playback
+    is a timer (no audio files, no speed controls).
+  - **Error boundary** - `app/mix/[id]/error.tsx` renders a styled fallback
+    when the Rails API is down.
+
+### Running locally
+
+```bash
+# Backend (Rails API on :3000, PostgreSQL on :5432)
+cd backend/mixvault_api
+bundle install
+bin/rails db:prepare
+bin/rails server
+
+# Frontend (Next.js on :3001)
+cd frontend
+echo "NEXT_PUBLIC_API_URL=http://localhost:3000/graphql" > .env.local
+npm install
+npm run dev
+```
+
+The browser calls GraphQL directly, so the backend enables CORS for
+`http://localhost:3001` via `rack-cors` (`config/initializers/cors.rb`).
+Restart Rails after changing it.
+
+### Starter catalog (`catalog:enrich`)
+
+Populate a development database with a Godai Tribe starter catalog so the
+track picker has plenty to choose from:
+
+```bash
+cd backend/mixvault_api
+bin/rails catalog:enrich
+```
+
+This task is additive and idempotent. It backfills any `Track` with a
+missing `duration_seconds` (set to 420) and creates 8 progressive/electronic
+house tracks under the **Godai Tribe** label using `find_or_create_by!`.
+It never deletes anything.
+
+> Do **not** run `bin/rails db:seed` against the development database; it
+> runs `delete_all` on existing records.
 
 ---
 
@@ -97,7 +162,9 @@ Key design choice:
   - `addTrackToMix`
   - `updateTrackInMix`
   - `removeTrackFromMix`
-- All logic validated via GraphiQL and frontend queries
+- All logic validated via GraphiQL and the interactive frontend
+- `Track.duration_seconds` is nullable in the schema and the GraphQL type
+  (`durationSeconds` / `durationFormatted` return `null` when unknown)
 
 > The `MixTrack` `end_seconds` boundary rules are verified with
 > automated Rails model tests (`bin/rails test`).
@@ -120,4 +187,6 @@ These would be natural next steps in a production system.
 
 The backend domain model and API surface are complete enough
 to support a real frontend and demonstrate production-style thinking.
-The frontend is intentionally small and focused on API consumption.
+The frontend now provides a mix directory, an interactive tracklist builder
+backed by the GraphQL mutations, and a simulated playback bar synced to
+track timestamps. Real audio playback remains out of scope.
