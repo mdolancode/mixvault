@@ -136,6 +136,46 @@ It never deletes anything.
 
 ---
 
+## Screenshots
+
+### Mix directory
+
+Browse the four demo mixes and open one.
+
+![Mix directory listing four demo mixes](docs/screenshots/screenshot-1.png)
+
+### Mix workspace
+
+The tracklist with exact timecodes and the simulated playback bar, with
+Previous/Next, Play/Pause, a scrubber with track-boundary ticks, and
+monospace timecodes. The playhead starts on the first track.
+
+![Mix workspace with tracklist and paused simulated playback bar](docs/screenshots/screenshot-2.png)
+
+### Add a track from the catalog
+
+The track picker lists catalog tracks that aren't already in the mix, with
+length and BPM.
+
+![Add track form with the track picker dropdown open](docs/screenshots/screenshot-3.png)
+
+### Server-side validation errors
+
+Rails rejects a start time that breaks track ordering, and the UI shows the
+message and highlights the offending field. The ordering rules live in the
+`MixTrack` model, not in the frontend.
+
+![Add track form showing a start time validation error](docs/screenshots/screenshot-4.png)
+
+### Track added, playback running
+
+After a successful add the tracklist refreshes from the API. The simulated
+playback bar is running, and the active track row is highlighted.
+
+![Updated tracklist with six tracks and playback in progress](docs/screenshots/screenshot-5.png)
+
+---
+
 ## Domain Model
 
 - **Label**
