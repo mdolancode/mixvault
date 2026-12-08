@@ -4,13 +4,17 @@ module Types
     field :title, String, null: false
     field :artist, String, null: false
     field :bpm, Integer, null: false
-    field :duration_seconds, Integer, null: false
+    # The column is nullable: tracks can exist before their length is known.
+    field :duration_seconds, Integer, null: true
 
-    field :duration_formatted, String, null: false
+    field :duration_formatted, String, null: true
 
-      def duration_formatted
-      minutes = object.duration_seconds / 60
-      seconds = object.duration_seconds % 60
+    def duration_formatted
+      total = object.duration_seconds
+      return nil if total.nil?
+
+      minutes = total / 60
+      seconds = total % 60
       format("%d:%02d", minutes, seconds)
     end
 
