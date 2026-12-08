@@ -27,7 +27,9 @@ module Types
     end
 
     def mixes
-      Mix.all
+      # Explicit order: without it Postgres returns rows in physical order,
+      # which changes after updates and shuffled the directory listing.
+      Mix.order(:title, :id)
     end
 
     def mix(id:)
